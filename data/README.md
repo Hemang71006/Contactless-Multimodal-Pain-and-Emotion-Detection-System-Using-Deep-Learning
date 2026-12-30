@@ -7,6 +7,7 @@ Keep datasets in Google Drive and use temporary cloud runtime storage for extrac
 | FER2013 | `FER2013.zip` | 35,887 facial images across seven expression classes. Preserve the training and test splits. |
 | PhysioPain v4 | `PhysioPain-v4.zip` | Physiological pain classification. Check signal units and label definitions before training. |
 | SILVER-Pain | `silver.zip` | Wearable signals and pain ratings from 25 participants. |
+| [PEMF](https://doi.org/10.3758/s13428-022-01992-4) | `Clips.zip`, `Pictures.zip`, `PEMF_Database.xlsx` and supplementary files | Observer ratings and matched clips from 68 people. Group all versions of one identity together when splitting. |
 | UBFC-rPPG | `Copy of DATASET_1.zip` and `Copy of DATASET_2.zip_01.zip` through `Copy of DATASET_2.zip_04.zip` | Face videos paired with reference pulse data. |
 
 Set `PAIN_DATA_ROOT` to the absolute path of a temporary data directory in the cloud runtime. The current preparation scripts cover SILVER-Pain and UBFC-rPPG.

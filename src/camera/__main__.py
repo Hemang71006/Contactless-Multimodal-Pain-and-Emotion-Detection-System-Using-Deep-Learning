@@ -85,7 +85,34 @@ def open_detector():
     return vision.FaceLandmarker.create_from_options(options)
 
 
-def run(index, check):
+def pulse_text(reading):
+    if reading.status == "Good":
+        return f"Pulse: {reading.bpm:.0f} BPM   |   Signal: Good"
+    if reading.bpm is not None:
+        return f"Est. ~{reading.bpm:.0f} BPM   |   Weak signal - low confidence"
+    if reading.last_bpm is not None:
+        return f"Last: {reading.last_bpm:.0f} BPM ({reading.age:.1f}s ago)   |   Weak signal"
+    if reading.status == "Weak signal":
+        return "Pulse: --   |   Weak signal - hold still, face camera"
+    return f"Pulse: --   |   {reading.status}"
+
+
+def pulse_banner(view, reading):
+    """Use amber for uncertain or previous readings, green for fresh strong ones."""
+    text = pulse_text(reading)
+    colour = (120, 235, 170) if reading.status == "Good" else (120, 205, 245)
+    output = cv2.copyMakeBorder(view, 0, 40, 0, 0, cv2.BORDER_CONSTANT, value=(31, 25, 20))
+    scale = min(0.62, (view.shape[1] - 24) / cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 1, 1)[0][0])
+    cv2.putText(output, text, (12, view.shape[0] + 27), cv2.FONT_HERSHEY_SIMPLEX,
+                scale, colour, 1, cv2.LINE_AA)
+    return output
+
+
+def run(index, check, pulse=False):
+    tracker = None
+    if pulse:
+        from src.rppg.pulse import PulseTracker
+        tracker = PulseTracker()
     with open_detector() as detector:
         # Try Windows DirectShow first, then let OpenCV choose a fallback backend.
         camera = cv2.VideoCapture(index, cv2.CAP_DSHOW)
@@ -112,6 +139,8 @@ def run(index, check):
                 previous = stamp
                 points, samples = track(frame, detector, stamp)
                 view = overlay(frame, points, samples, fps, stamp)
+                if tracker is not None:
+                    view = pulse_banner(view, tracker.update(stamp, samples))
                 count += 1
                 tracked += int(points is not None)
                 complete += int(len(samples) == len(REGIONS))
@@ -133,9 +162,11 @@ def run(index, check):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--camera", type=int, default=0, help="Webcam device index")
-    parser.add_argument("--check", action="store_true", help="Process 60 frames without a preview")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--pulse", action="store_true", help="Show experimental rPPG pulse estimates")
+    modes.add_argument("--check", action="store_true", help="Process 60 frames without a preview")
     args = parser.parse_args()
     try:
-        run(args.camera, args.check)
+        run(args.camera, args.check, args.pulse)
     except (RuntimeError, cv2.error) as error:
         parser.exit(1, f"Camera error: {error}\n")
