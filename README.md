@@ -1,6 +1,6 @@
 # Contactless Multimodal Pain and Emotion Detection System Using Deep Learning
 
-This research project studies facial expressions, camera-based heart rate estimation (rPPG) and physiological signals associated with pain. The repository currently includes environment checks and data preparation utilities. Model training and live inference are planned.
+This research project studies facial expressions, camera-based heart rate estimation (rPPG) and physiological signals associated with pain. The repository includes a webcam face tracker, environment checks and data preparation utilities. Emotion, pulse and pain estimation are planned.
 
 ## Datasets
 
@@ -25,3 +25,22 @@ python -m venv .venv
 ```
 
 Without a configured dataset path, the setup script checks the environment only. See the [dataset guide](data/README.md) for archive names and cloud preparation instructions.
+
+## Webcam preview
+
+From the project root on Windows, download Google's Face Landmarker model once if it is missing, then start the preview.
+
+```powershell
+if (!(Test-Path trained_models/face_landmarker.task)) {
+    curl.exe -fL https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task -o trained_models/face_landmarker.task
+}
+.\.venv\Scripts\python.exe -m src.camera
+```
+
+Face the camera in even lighting. The preview tracks one face and outlines the forehead and both cheeks. Left and right refer to the person facing the camera. The overlay shows elapsed capture time, processing FPS and the number of usable regions. Press **Q** or **Esc** to quit.
+
+The tracker samples mean RGB inside each polygon before drawing the overlay. It skips tiny or out-of-frame regions and clears all samples when tracking is lost. Frames stay in memory. The preview does not estimate heart rate or pain.
+
+- Use `--camera 1` to select another camera.
+- Use `--check` to process 60 frames without opening a window and print detection counts.
+- Run `.\.venv\Scripts\python.exe -m unittest discover -s tests -v` for offline tests without webcam access.
